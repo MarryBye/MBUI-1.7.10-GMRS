@@ -47,6 +47,8 @@ public final class UiTheme {
     public static final int MAP_REGION_GRID = 0x66FFFFFF;
     public static final int MAP_MARKER_BORDER = 0xFF101010;
     public static final int MAP_HOVER = 0xFFFFFFFF;
+    public static final int MAP_SELECTION = 0xFFFFFF00;
+    public static final int MAP_SELECTION_BORDER = 0xFF101010;
 
     public static final int METRIC_INFO = 0xFF70D0FF;
     public static final int METRIC_OK = 0xFF55CC88;

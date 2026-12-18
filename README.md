@@ -107,12 +107,13 @@ public class MyConfigProvider implements MbConfigScreenProvider {
 - `UiButton` and `UiTextButton` cover icon+text, text-only, icon-only, and borderless text buttons.
 - `UiTextField`, `UiNumberField`, `UiIntegerField`, and `UiDecimalField` provide constrained text and numeric input.
 - `UiVerticalLayout`, `UiHorizontalLayout`, and `UiTwoColumnLayout` are ready-made containers.
-- `UiScrollList` + `UiListItem`, `UiToggle`, `UiSlider`, `UiBreadcrumb`, and `UiAccordion` cover lists, switches,
-  sliders, paths, and expandable categories/subcategories.
-- `UiChunkMap` draws a texture-backed zoomable map with cached texels. Far zoom shows configurable region cells; zooming
-  in past the detail threshold subdivides each region into chunk cells and draws the chunk grid. Hover highlight, tooltip,
-  click and context-menu callbacks receive the active cell coordinates plus a region/chunk flag. Optional overlay markers
-  are anchored in continuous chunk coordinates, and it can open a right-click `UiContextMenu` with icon-labelled actions.
+- `UiScrollList` + `UiListItem`, `UiToggle`, `UiCheckbox`, `UiSlider`, `UiBreadcrumb`, and `UiAccordion` cover lists,
+  switches, check rows, sliders, paths, and expandable categories/subcategories.
+- `UiChunkMap` draws a zoomable map backed either by cached cell texels or by a world-anchored `RasterLayer` snapshot
+  (used for fixed-quality preview rasters independent of zoom). It supports explicit region/chunk cell modes normally
+  driven by the zoom threshold, selection square highlighting, optional hover highlight and hover tooltip flags,
+  double-click and context-menu callbacks, and overlay markers anchored in continuous chunk coordinates. Far zoom
+  aggregates cells into configurable regions; strong zoom subdivides them into chunk cells and draws the chunk grid.
 - `UiMetricRow` is a one-line label/value metric row with an optional severity-colored bar driven by `UiTheme`; it is used
   by performance screens without carrying any mod-specific data model.
 - `UiContextMenu` is a screen-clamped right-click action list with icons, disabled items and outside-click dismissal;

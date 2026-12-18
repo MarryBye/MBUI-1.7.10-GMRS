@@ -3,7 +3,9 @@ package com.marrybye.mbui.ui;
 import java.nio.ByteBuffer;
 import java.util.List;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.Tessellator;
 
 import org.lwjgl.BufferUtils;
@@ -107,6 +109,72 @@ public final class UiChunkMap extends UiComponent {
         List<Marker> markers();
     }
 
+    public interface CellDoubleClickListener {
+
+        void onDoubleClick(int cellX, int cellZ, boolean region);
+    }
+
+    /**
+     * Optional world-anchored raster layer drawn instead of the cell texture. The layer is queried every frame and
+     * uploaded again only when the provider returns a different instance, so background generators can publish a new
+     * immutable snapshot when ready.
+     */
+    public interface RasterLayerProvider {
+
+        RasterLayer getRasterLayer();
+    }
+
+    /** Immutable ARGB raster mapped to continuous chunk coordinates. */
+    public static final class RasterLayer {
+
+        private final int[] pixels;
+        private final int width;
+        private final int height;
+        private final double minChunkX;
+        private final double minChunkZ;
+        private final double maxChunkX;
+        private final double maxChunkZ;
+
+        public RasterLayer(int[] pixels, int width, int height, double minChunkX, double minChunkZ, double maxChunkX,
+            double maxChunkZ) {
+            this.pixels = pixels;
+            this.width = width;
+            this.height = height;
+            this.minChunkX = minChunkX;
+            this.minChunkZ = minChunkZ;
+            this.maxChunkX = maxChunkX;
+            this.maxChunkZ = maxChunkZ;
+        }
+
+        public int[] getPixels() {
+            return pixels;
+        }
+
+        public int getWidth() {
+            return width;
+        }
+
+        public int getHeight() {
+            return height;
+        }
+
+        public double getMinChunkX() {
+            return minChunkX;
+        }
+
+        public double getMinChunkZ() {
+            return minChunkZ;
+        }
+
+        public double getMaxChunkX() {
+            return maxChunkX;
+        }
+
+        public double getMaxChunkZ() {
+            return maxChunkZ;
+        }
+    }
+
     private static final float DEFAULT_MIN_ZOOM = 0.0625F;
     private static final float DEFAULT_MAX_ZOOM = 64.0F;
     private static final int DEFAULT_MAX_TEXELS = 8192;
@@ -123,20 +191,24 @@ public final class UiChunkMap extends UiComponent {
     private int maxTexels = DEFAULT_MAX_TEXELS;
     private int regionSizeChunks = DEFAULT_REGION_SIZE_CHUNKS;
     private float chunkDetailZoom = DEFAULT_CHUNK_DETAIL_ZOOM;
+    private Boolean regionViewOverride;
     private boolean drawGrid = true;
     private CellColorProvider cellColorProvider;
     private ColorProvider colorProvider;
     private CellTooltipProvider cellTooltipProvider;
     private TooltipProvider tooltipProvider;
     private CellActivationListener cellClickListener;
+    private CellDoubleClickListener cellDoubleClickListener;
     private CellActivationListener cellHoverListener;
     private CellListener clickListener;
     private CellListener hoverListener;
     private CellContextMenuProvider cellContextMenuProvider;
     private ContextMenuProvider contextMenuProvider;
     private MarkerProvider markerProvider;
+    private RasterLayerProvider rasterLayerProvider;
     private final UiContextMenu contextMenu = new UiContextMenu();
     private boolean drawTooltip = true;
+    private boolean drawHoverHighlight = true;
     private int tooltipMaxWidth = 220;
     private int hoveredChunkX = Integer.MIN_VALUE;
     private int hoveredChunkZ = Integer.MIN_VALUE;
@@ -144,6 +216,14 @@ public final class UiChunkMap extends UiComponent {
     private int hoveredCellZ = Integer.MIN_VALUE;
     private boolean hoveredRegion;
     private boolean hovering;
+    private boolean hasSelectedCell;
+    private int selectedCellX;
+    private int selectedCellZ;
+    private boolean selectedRegion;
+    private long lastLeftClickTime;
+    private int lastLeftClickCellX = Integer.MIN_VALUE;
+    private int lastLeftClickCellZ = Integer.MIN_VALUE;
+    private boolean lastLeftClickRegion;
 
     private int textureId;
     private int textureWidth;
@@ -156,6 +236,11 @@ public final class UiChunkMap extends UiComponent {
     private boolean texRegionView;
     private int texRegionSize = DEFAULT_REGION_SIZE_CHUNKS;
     private int[] texelColors;
+    private int rasterTextureId;
+    private int rasterTextureWidth;
+    private int rasterTextureHeight;
+    private RasterLayer currentRasterLayer;
+    private RasterLayer uploadedRasterLayer;
     private ByteBuffer uploadBuffer;
     private boolean textureDirty = true;
 
@@ -177,6 +262,13 @@ public final class UiChunkMap extends UiComponent {
         return this;
     }
 
+    /** Places the viewport center at exact continuous chunk coordinates (chunk boundaries are integers). */
+    public UiChunkMap setViewCenter(double chunkX, double chunkZ) {
+        this.centerChunkX = chunkX;
+        this.centerChunkZ = chunkZ;
+        return this;
+    }
+
     /** Returns the chunk containing the viewport center. */
     public int getCenterChunkX() {
         return (int) Math.floor(centerChunkX);
@@ -185,6 +277,32 @@ public final class UiChunkMap extends UiComponent {
     /** Returns the chunk containing the viewport center. */
     public int getCenterChunkZ() {
         return (int) Math.floor(centerChunkZ);
+    }
+
+    /** Exact continuous chunk X at the viewport center. */
+    public double getViewCenterChunkX() {
+        return centerChunkX;
+    }
+
+    /** Exact continuous chunk Z at the viewport center. */
+    public double getViewCenterChunkZ() {
+        return centerChunkZ;
+    }
+
+    public double getViewLeftChunkX() {
+        return viewLeftChunks();
+    }
+
+    public double getViewRightChunkX() {
+        return viewRightChunks();
+    }
+
+    public double getViewTopChunkZ() {
+        return viewTopChunks();
+    }
+
+    public double getViewBottomChunkZ() {
+        return viewBottomChunks();
     }
 
     /** Screen pixels per chunk. Values below 1 zoom out and aggregate cells per texel. */
@@ -247,8 +365,32 @@ public final class UiChunkMap extends UiComponent {
         return chunkDetailZoom;
     }
 
+    /** Forces region or chunk cell granularity independently of zoom; overrides the automatic zoom threshold. */
+    public UiChunkMap setRegionView(boolean region) {
+        Boolean value = Boolean.valueOf(region);
+        if (!value.equals(regionViewOverride)) {
+            regionViewOverride = value;
+            textureDirty = true;
+            clearHover();
+        }
+        return this;
+    }
+
+    /** Restores automatic region/chunk switching by zoom. */
+    public UiChunkMap clearRegionViewOverride() {
+        if (regionViewOverride != null) {
+            regionViewOverride = null;
+            textureDirty = true;
+            clearHover();
+        }
+        return this;
+    }
+
     /** True while regions are shown as single cells; false when chunks are individually visible. */
     public boolean isRegionView() {
+        if (regionViewOverride != null) {
+            return regionViewOverride.booleanValue();
+        }
         return zoom < chunkDetailZoom;
     }
 
@@ -381,6 +523,53 @@ public final class UiChunkMap extends UiComponent {
         return this;
     }
 
+    public UiChunkMap setCellDoubleClickListener(CellDoubleClickListener cellDoubleClickListener) {
+        this.cellDoubleClickListener = cellDoubleClickListener;
+        return this;
+    }
+
+    /** Draws a world-anchored raster layer supplied by the provider instead of the built-in cell texture. */
+    public UiChunkMap setRasterLayerProvider(RasterLayerProvider rasterLayerProvider) {
+        this.rasterLayerProvider = rasterLayerProvider;
+        this.uploadedRasterLayer = null;
+        return this;
+    }
+
+    /** Selects the active cell highlighted by the selection square. */
+    public UiChunkMap setSelectedCell(int cellX, int cellZ, boolean region) {
+        this.selectedCellX = cellX;
+        this.selectedCellZ = cellZ;
+        this.selectedRegion = region;
+        this.hasSelectedCell = true;
+        return this;
+    }
+
+    public UiChunkMap clearSelectedCell() {
+        this.hasSelectedCell = false;
+        return this;
+    }
+
+    public boolean hasSelectedCell() {
+        return hasSelectedCell;
+    }
+
+    public int getSelectedCellX() {
+        return selectedCellX;
+    }
+
+    public int getSelectedCellZ() {
+        return selectedCellZ;
+    }
+
+    public boolean isSelectedRegion() {
+        return selectedRegion;
+    }
+
+    public UiChunkMap setDrawHoverHighlight(boolean drawHoverHighlight) {
+        this.drawHoverHighlight = drawHoverHighlight;
+        return this;
+    }
+
     public UiContextMenu getContextMenu() {
         return contextMenu;
     }
@@ -452,8 +641,20 @@ public final class UiChunkMap extends UiComponent {
         texColumns = 0;
         texRows = 0;
         texelColors = null;
+        if (rasterTextureId != 0) {
+            GL11.glDeleteTextures(rasterTextureId);
+            rasterTextureId = 0;
+        }
+        rasterTextureWidth = 0;
+        rasterTextureHeight = 0;
+        currentRasterLayer = null;
+        uploadedRasterLayer = null;
         uploadBuffer = null;
         clearHover();
+        hasSelectedCell = false;
+        lastLeftClickTime = 0L;
+        lastLeftClickCellX = Integer.MIN_VALUE;
+        lastLeftClickCellZ = Integer.MIN_VALUE;
         textureDirty = true;
     }
 
@@ -771,6 +972,129 @@ public final class UiChunkMap extends UiComponent {
         tessellator.draw();
     }
 
+    private boolean prepareRasterTexture() {
+        currentRasterLayer = null;
+        RasterLayer layer;
+        try {
+            layer = rasterLayerProvider == null ? null : rasterLayerProvider.getRasterLayer();
+        } catch (Throwable ignored) {
+            return false;
+        }
+        if (layer == null || layer.getPixels() == null) {
+            return false;
+        }
+        int layerWidth = layer.getWidth();
+        int layerHeight = layer.getHeight();
+        int[] pixels = layer.getPixels();
+        if (layerWidth <= 0 || layerHeight <= 0 || pixels.length < layerWidth * layerHeight) {
+            return false;
+        }
+        currentRasterLayer = layer;
+        if (layer != uploadedRasterLayer || rasterTextureId == 0
+            || rasterTextureWidth != layerWidth
+            || rasterTextureHeight != layerHeight) {
+            uploadRasterTexture(layer);
+            uploadedRasterLayer = layer;
+        }
+        return rasterTextureId != 0;
+    }
+
+    private void uploadRasterTexture(RasterLayer layer) {
+        int layerWidth = layer.getWidth();
+        int layerHeight = layer.getHeight();
+        int[] pixels = layer.getPixels();
+        int count = layerWidth * layerHeight;
+        int bytes = count * 4;
+        if (uploadBuffer == null || uploadBuffer.capacity() < bytes) {
+            uploadBuffer = BufferUtils.createByteBuffer(bytes);
+        }
+        uploadBuffer.clear();
+        for (int i = 0; i < count; i++) {
+            int color = pixels[i];
+            uploadBuffer.put((byte) (color >> 16));
+            uploadBuffer.put((byte) (color >> 8));
+            uploadBuffer.put((byte) color);
+            uploadBuffer.put((byte) (color >>> 24));
+        }
+        uploadBuffer.flip();
+
+        if (rasterTextureId == 0) {
+            rasterTextureId = GL11.glGenTextures();
+        }
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, rasterTextureId);
+        if (rasterTextureWidth != layerWidth || rasterTextureHeight != layerHeight) {
+            GL11.glTexImage2D(
+                GL11.GL_TEXTURE_2D,
+                0,
+                GL11.GL_RGBA,
+                layerWidth,
+                layerHeight,
+                0,
+                GL11.GL_RGBA,
+                GL11.GL_UNSIGNED_BYTE,
+                uploadBuffer);
+            rasterTextureWidth = layerWidth;
+            rasterTextureHeight = layerHeight;
+        } else {
+            GL11.glTexSubImage2D(
+                GL11.GL_TEXTURE_2D,
+                0,
+                0,
+                0,
+                layerWidth,
+                layerHeight,
+                GL11.GL_RGBA,
+                GL11.GL_UNSIGNED_BYTE,
+                uploadBuffer);
+        }
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+    }
+
+    private void drawRasterTexture() {
+        if (rasterTextureId == 0 || currentRasterLayer == null) {
+            return;
+        }
+        RasterLayer layer = currentRasterLayer;
+        double screenCenterX = x + width / 2.0D;
+        double screenCenterY = y + height / 2.0D;
+        double x0 = screenCenterX + (layer.getMinChunkX() - centerChunkX) * zoom;
+        double x1 = screenCenterX + (layer.getMaxChunkX() - centerChunkX) * zoom;
+        double y0 = screenCenterY + (layer.getMinChunkZ() - centerChunkZ) * zoom;
+        double y1 = screenCenterY + (layer.getMaxChunkZ() - centerChunkZ) * zoom;
+
+        enableScissor();
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, rasterTextureId);
+        UiSprites.enableBlend();
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+        GL11.glDisable(GL11.GL_LIGHTING);
+        GL11.glDisable(GL11.GL_FOG);
+        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+
+        Tessellator tessellator = Tessellator.instance;
+        tessellator.startDrawingQuads();
+        tessellator.addVertexWithUV(x0, y1, 0.0D, 0.0D, 1.0D);
+        tessellator.addVertexWithUV(x1, y1, 0.0D, 1.0D, 1.0D);
+        tessellator.addVertexWithUV(x1, y0, 0.0D, 1.0D, 0.0D);
+        tessellator.addVertexWithUV(x0, y0, 0.0D, 0.0D, 0.0D);
+        tessellator.draw();
+        disableScissor();
+    }
+
+    private void enableScissor() {
+        Minecraft mc = Minecraft.getMinecraft();
+        ScaledResolution resolution = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
+        int scale = resolution.getScaleFactor();
+        GL11.glEnable(GL11.GL_SCISSOR_TEST);
+        GL11.glScissor(x * scale, mc.displayHeight - (y + height) * scale, width * scale, height * scale);
+    }
+
+    private void disableScissor() {
+        GL11.glDisable(GL11.GL_SCISSOR_TEST);
+    }
+
     private void drawGridPass(int stepChunks, int color, float minSpacingPixels) {
         if (zoom * stepChunks < minSpacingPixels) {
             return;
@@ -897,29 +1221,47 @@ public final class UiChunkMap extends UiComponent {
     }
 
     private void drawHoverHighlight() {
+        drawCellHighlight(hoveredCellX, hoveredCellZ, UiTheme.MAP_HOVER, 1);
+    }
+
+    private void drawSelectionHighlight() {
+        if (!hasSelectedCell || selectedRegion != isRegionView()) {
+            return;
+        }
+        drawCellHighlight(selectedCellX, selectedCellZ, UiTheme.MAP_SELECTION, 2);
+    }
+
+    private void drawCellHighlight(int cellX, int cellZ, int color, int thickness) {
         double cellSize = activeCellSizeChunks();
         double screenCenterX = x + width / 2.0D;
         double screenCenterY = y + height / 2.0D;
-        double cellScreenX0 = screenCenterX + (hoveredCellX * cellSize - centerChunkX) * zoom;
-        double cellScreenY0 = screenCenterY + (hoveredCellZ * cellSize - centerChunkZ) * zoom;
+        double cellScreenX0 = screenCenterX + (cellX * cellSize - centerChunkX) * zoom;
+        double cellScreenY0 = screenCenterY + (cellZ * cellSize - centerChunkZ) * zoom;
         double cellScreenX1 = cellScreenX0 + zoom * cellSize;
         double cellScreenY1 = cellScreenY0 + zoom * cellSize;
 
-        int left = Math.max(x, (int) Math.floor(cellScreenX0));
-        int top = Math.max(y, (int) Math.floor(cellScreenY0));
-        int right = Math.min(x + width - 1, (int) Math.ceil(cellScreenX1) - 1);
-        int bottom = Math.min(y + height - 1, (int) Math.ceil(cellScreenY1) - 1);
+        int rawLeft = (int) Math.floor(cellScreenX0);
+        int rawTop = (int) Math.floor(cellScreenY0);
+        int rawRight = (int) Math.ceil(cellScreenX1) - 1;
+        int rawBottom = (int) Math.ceil(cellScreenY1) - 1;
+        if (rawRight < x || rawLeft > x + width - 1 || rawBottom < y || rawTop > y + height - 1) {
+            return;
+        }
+        int left = Math.max(x, rawLeft);
+        int top = Math.max(y, rawTop);
+        int right = Math.min(x + width - 1, rawRight);
+        int bottom = Math.min(y + height - 1, rawBottom);
         if (right < left) {
             right = left;
         }
         if (bottom < top) {
             bottom = top;
         }
-        int color = UiTheme.MAP_HOVER;
-        Gui.drawRect(left, top, right + 1, top + 1, color);
-        Gui.drawRect(left, bottom, right + 1, bottom + 1, color);
-        Gui.drawRect(left, top, left + 1, bottom + 1, color);
-        Gui.drawRect(right, top, right + 1, bottom + 1, color);
+        int edge = Math.max(1, thickness);
+        Gui.drawRect(left, top, right + 1, Math.min(bottom + 1, top + edge), color);
+        Gui.drawRect(left, Math.max(top, bottom + 1 - edge), right + 1, bottom + 1, color);
+        Gui.drawRect(left, top, Math.min(right + 1, left + edge), bottom + 1, color);
+        Gui.drawRect(Math.max(left, right + 1 - edge), top, right + 1, bottom + 1, color);
     }
 
     private static float clamp01(float value) {
@@ -986,17 +1328,25 @@ public final class UiChunkMap extends UiComponent {
         if (width <= 0 || height <= 0) {
             return;
         }
-        ensureTexture();
-        drawMapTexture();
+        Gui.drawRect(x, y, x + width, y + height, UiTheme.MAP_BACKGROUND);
+        if (rasterLayerProvider != null) {
+            if (prepareRasterTexture()) {
+                drawRasterTexture();
+            }
+        } else {
+            ensureTexture();
+            drawMapTexture();
+        }
         drawGridOverlay();
         drawMarkers();
-        if (hovering) {
+        if (hovering && drawHoverHighlight) {
             drawHoverHighlight();
-            if (drawTooltip && !contextMenu.isOpen()) {
-                List<String> lines = tooltipAt(hoveredCellX, hoveredCellZ, hoveredRegion);
-                if (lines != null && !lines.isEmpty()) {
-                    UiTooltip.draw(lines, mouseX, mouseY, tooltipMaxWidth);
-                }
+        }
+        drawSelectionHighlight();
+        if (hovering && drawTooltip && !contextMenu.isOpen()) {
+            List<String> lines = tooltipAt(hoveredCellX, hoveredCellZ, hoveredRegion);
+            if (lines != null && !lines.isEmpty()) {
+                UiTooltip.draw(lines, mouseX, mouseY, tooltipMaxWidth);
             }
         }
         if (contextMenu.isOpen()) {
@@ -1024,6 +1374,24 @@ public final class UiChunkMap extends UiComponent {
                     clickListener.onCell(regionCenterChunk(cellX), regionCenterChunk(cellZ), button);
                 } else {
                     clickListener.onCell(cellX, cellZ, button);
+                }
+            }
+            if (button == 0) {
+                long now = System.currentTimeMillis();
+                boolean doubleClick = lastLeftClickTime != 0L && now - lastLeftClickTime <= 320L
+                    && lastLeftClickCellX == cellX
+                    && lastLeftClickCellZ == cellZ
+                    && lastLeftClickRegion == region;
+                if (doubleClick) {
+                    lastLeftClickTime = 0L;
+                    if (cellDoubleClickListener != null) {
+                        cellDoubleClickListener.onDoubleClick(cellX, cellZ, region);
+                    }
+                } else {
+                    lastLeftClickTime = now;
+                    lastLeftClickCellX = cellX;
+                    lastLeftClickCellZ = cellZ;
+                    lastLeftClickRegion = region;
                 }
             }
             if (button == 1) {
