@@ -109,8 +109,10 @@ public class MyConfigProvider implements MbConfigScreenProvider {
 - `UiVerticalLayout`, `UiHorizontalLayout`, and `UiTwoColumnLayout` are ready-made containers.
 - `UiScrollList` + `UiListItem`, `UiToggle`, `UiSlider`, `UiBreadcrumb`, and `UiAccordion` cover lists, switches,
   sliders, paths, and expandable categories/subcategories.
-- `UiChunkMap` draws a square chunk/cell grid with hover highlight and tooltip provider; `UiTooltip` wraps lines and
-  clamps the box inside screen bounds.
+- `UiChunkMap` draws a texture-backed zoomable chunk map with cached texels, chunk-grid overlay at high zoom, hover
+  highlight and tooltip provider; it can open a right-click `UiContextMenu` with icon-labelled actions.
+- `UiContextMenu` is a screen-clamped right-click action list with icons, disabled items and outside-click dismissal;
+  `UiTooltip` wraps lines and clamps the box inside screen bounds.
 
 ## License
 

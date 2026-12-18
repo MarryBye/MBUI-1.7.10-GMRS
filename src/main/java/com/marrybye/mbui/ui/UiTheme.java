@@ -22,6 +22,13 @@ public final class UiTheme {
     public static final int ROW_HOVER = 0x22FFFFFF;
     public static final int ROW_DIVIDER = 0x18FFFFFF;
 
+    public static final int CONTEXT_MENU_BG = 0xF0101010;
+    public static final int CONTEXT_MENU_BORDER = 0xFF000000;
+    public static final int CONTEXT_MENU_HOVER = 0x504070FF;
+    public static final int CONTEXT_MENU_ITEM_HEIGHT = 18;
+    public static final int CONTEXT_MENU_PADDING = 3;
+    public static final int CONTEXT_MENU_ICON_GAP = 4;
+
     public static final int FIELD_BG = 0xFF000000;
     public static final int FIELD_BORDER = 0xFFA0A0A0;
     public static final int FIELD_BORDER_FOCUSED = 0xFFFFFFFF;
@@ -33,6 +40,10 @@ public final class UiTheme {
     public static final int KNOB_DARK = 0xFF555555;
 
     public static final int OVERLAY = 0xB0000000;
+
+    public static final int MAP_BACKGROUND = 0xFF202020;
+    public static final int MAP_GRID = 0x30FFFFFF;
+    public static final int MAP_HOVER = 0xFFFFFFFF;
 
     public static final int TOP_BAR = 36;
     public static final int BOTTOM_BAR = 36;

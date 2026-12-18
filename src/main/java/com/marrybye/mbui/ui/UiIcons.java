@@ -59,6 +59,8 @@ public final class UiIcons {
 
     // Backward-friendly semantic aliases used by existing configuration providers.
     // They resolve to the same uniform white pack instead of colorful vanilla items.
+    public static final UiIcon COPY = DESCRIPTION;
+    public static final UiIcon TELEPORT = PLACE;
     public static final UiIcon BOOK = DESCRIPTION;
     public static final UiIcon BOOK_ENCHANTED = DESCRIPTION;
     public static final UiIcon COMPASS = EXPLORE;
