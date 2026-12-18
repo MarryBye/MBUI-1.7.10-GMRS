@@ -1,0 +1,5 @@
+Material Icons (filled, 24dp) - https://github.com/google/material-design-icons
+Copyright Google LLC. Licensed under the Apache License, Version 2.0.
+https://www.apache.org/licenses/LICENSE-2.0
+Rasterized to 16x16 white alpha silhouettes for MBUI button/category icons.
+Icons: check, close, arrow_back, arrow_forward, expand_more, chevron_right, refresh, menu, more_vert, fullscreen, settings, search, info, description, build, list, delete, visibility, star, explore, opacity, eco, language, home, save, add, remove, warning, error, folder, cloud, map, place, terrain, layers, restaurant, public, share, water_drop, tune, edit, ac_unit, thermostat

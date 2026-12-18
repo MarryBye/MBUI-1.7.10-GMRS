@@ -1,0 +1,17 @@
+mbui.gui.on=Вкл
+mbui.gui.off=Выкл
+mbui.gui.back=Назад
+mbui.gui.reset=Сброс
+mbui.gui.apply=Применить
+mbui.gui.close=Закрыть
+mbui.gui.changed=Изменено: %d
+mbui.gui.no_changes=Без изменений
+mbui.gui.select_category=Выберите раздел слева.
+mbui.gui.empty_category=В этом разделе нет параметров.
+mbui.gui.not_registered=Для этого мода экран настроек не зарегистрирован.
+mbui.gui.unsaved.title=Несохранённые изменения
+mbui.gui.unsaved.message=Все изменения будут потеряны, если выйти сейчас.
+mbui.gui.unsaved.stay=Остаться
+mbui.gui.unsaved.leave=Выйти
+mbui.gui.range.integer=Допустимый диапазон: от %s до %s, только целые числа
+mbui.gui.range.decimal=Допустимый диапазон: от %s до %s, можно дробные числа

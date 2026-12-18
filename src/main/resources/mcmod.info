@@ -3,10 +3,10 @@
 	"modList": [{
 		"modid": "${modId}",
 		"name": "${modName}",
-		"description": "Shared in-game configuration screen for MarryBye's Minecraft 1.7.10 mods. Provides categories, toggles, numeric fields, text fields, and a reset action in the Minecraft style.",
+		"description": "Shared in-game UI and configuration library for MarryBye's Minecraft 1.7.10 mods: buttons, constrained numeric and text fields, layouts, lists, toggles, sliders, expandable categories, breadcrumbs, chunk maps, tooltips, a white icon pack, and the staged configuration screen.",
 		"version": "${modVersion}",
 		"mcversion": "${minecraftVersion}",
-		"url": "https://github.com/MarryBye/ConfigUI-1.7.10-GMRS",
+		"url": "https://github.com/MarryBye/MBUI-1.7.10-GMRS",
 		"updateUrl": "",
 		"authorList": ["MarryBye"],
 		"credits": "",

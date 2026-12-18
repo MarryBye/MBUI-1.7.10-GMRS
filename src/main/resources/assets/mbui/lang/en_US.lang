@@ -1,0 +1,17 @@
+mbui.gui.on=On
+mbui.gui.off=Off
+mbui.gui.back=Back
+mbui.gui.reset=Reset
+mbui.gui.apply=Apply
+mbui.gui.close=Close
+mbui.gui.changed=%d changed
+mbui.gui.no_changes=No changes
+mbui.gui.select_category=Select a category on the left.
+mbui.gui.empty_category=No options in this category.
+mbui.gui.not_registered=No configuration screen is registered for this mod.
+mbui.gui.unsaved.title=Unsaved changes
+mbui.gui.unsaved.message=Your changes will be lost if you leave now.
+mbui.gui.unsaved.stay=Stay
+mbui.gui.unsaved.leave=Leave
+mbui.gui.range.integer=Allowed range: %s to %s, whole numbers only
+mbui.gui.range.decimal=Allowed range: %s to %s, fractions allowed
