@@ -40,3 +40,12 @@ dependencies {
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:Angelica:2.2.52:dev")
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:lwjgl3ify:3.1.1:dev")
 }
+// Angelica is a client-side renderer. Keep it on the dev client classpath but exclude it from the dev dedicated
+// server, where its ThreadedBlockData mixin crashes during bootstrap.
+tasks.withType(org.gradle.api.tasks.JavaExec).configureEach { task ->
+    if (task.name.startsWith("runServer")) {
+        task.doFirst {
+            classpath = classpath.filter { file -> !file.name.toLowerCase().startsWith("angelica-") }
+        }
+    }
+}
