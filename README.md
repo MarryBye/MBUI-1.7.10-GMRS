@@ -25,8 +25,8 @@ lwjgl3ify provides the Java 25 runtime and UniMixins provides Mixin; neither can
 ### From a release
 
 MBUI is a library, not a standalone mod: it is required by Combat Backport, Villager Trades Backport, Aqua Acrobatics,
-Fortune Ores Redropped, Passable Leaves, Easy Tweaks, Hydrogenium, Neorism, Realistic World Gen, Snowfall and World
-Climate Controller.
+Fortune Ores Redropped, Passable Leaves, Easy Tweaks, Hydrogenium, Neorism, Realistic World Gen, Snowfall, Thaumic Yule
+and World Climate Controller.
 
 1. Download `MBUI-<version>-1.7.10-GMRS.jar` from
    [Releases](https://github.com/MarryBye/MBUI-1.7.10-GMRS/releases). The plain jar is the playable one; the `-dev`
