@@ -43,7 +43,15 @@ public final class UiTheme {
 
     public static final int MAP_BACKGROUND = 0xFF202020;
     public static final int MAP_GRID = 0x30FFFFFF;
+    public static final int MAP_CHUNK_GRID = 0x30FFFFFF;
+    public static final int MAP_REGION_GRID = 0x66FFFFFF;
+    public static final int MAP_MARKER_BORDER = 0xFF101010;
     public static final int MAP_HOVER = 0xFFFFFFFF;
+
+    public static final int METRIC_INFO = 0xFF70D0FF;
+    public static final int METRIC_OK = 0xFF55CC88;
+    public static final int METRIC_WARN = 0xFFE0A030;
+    public static final int METRIC_CRIT = 0xFFE05555;
 
     public static final int TOP_BAR = 36;
     public static final int BOTTOM_BAR = 36;

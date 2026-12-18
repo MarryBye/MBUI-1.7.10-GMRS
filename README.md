@@ -109,8 +109,12 @@ public class MyConfigProvider implements MbConfigScreenProvider {
 - `UiVerticalLayout`, `UiHorizontalLayout`, and `UiTwoColumnLayout` are ready-made containers.
 - `UiScrollList` + `UiListItem`, `UiToggle`, `UiSlider`, `UiBreadcrumb`, and `UiAccordion` cover lists, switches,
   sliders, paths, and expandable categories/subcategories.
-- `UiChunkMap` draws a texture-backed zoomable chunk map with cached texels, chunk-grid overlay at high zoom, hover
-  highlight and tooltip provider; it can open a right-click `UiContextMenu` with icon-labelled actions.
+- `UiChunkMap` draws a texture-backed zoomable map with cached texels. Far zoom shows configurable region cells; zooming
+  in past the detail threshold subdivides each region into chunk cells and draws the chunk grid. Hover highlight, tooltip,
+  click and context-menu callbacks receive the active cell coordinates plus a region/chunk flag. Optional overlay markers
+  are anchored in continuous chunk coordinates, and it can open a right-click `UiContextMenu` with icon-labelled actions.
+- `UiMetricRow` is a one-line label/value metric row with an optional severity-colored bar driven by `UiTheme`; it is used
+  by performance screens without carrying any mod-specific data model.
 - `UiContextMenu` is a screen-clamped right-click action list with icons, disabled items and outside-click dismissal;
   `UiTooltip` wraps lines and clamps the box inside screen bounds.
 
