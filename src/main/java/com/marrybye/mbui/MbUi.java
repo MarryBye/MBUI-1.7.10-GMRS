@@ -7,7 +7,7 @@ import cpw.mods.fml.common.Mod;
     name = MbUi.NAME,
     version = Tags.VERSION,
     acceptedMinecraftVersions = "[1.7.10]",
-    dependencies = "required-after:gtnhlib@[0.12.17,)",
+    dependencies = "required-after:unimixins",
     acceptableRemoteVersions = "*")
 public class MbUi {
 

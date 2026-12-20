@@ -1,5 +1,13 @@
 // Add any additional repositories for your dependencies here.
 
 repositories {
-
+    maven {
+        name = "JitPack"
+        url = uri("https://jitpack.io")
+        metadataSources {
+            mavenPom()
+            artifact()
+            ignoreGradleMetadataRedirection()
+        }
+    }
 }
