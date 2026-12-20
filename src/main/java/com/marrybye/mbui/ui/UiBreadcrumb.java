@@ -101,11 +101,9 @@ public final class UiBreadcrumb extends UiComponent {
         }
         for (Hitbox hitbox : hitboxes) {
             if (mouseX >= hitbox.from && mouseX < hitbox.to && mouseY >= y && mouseY < y + height) {
-                if (hitbox.segment.action != null) {
-                    UiSounds.playClick();
-                    hitbox.segment.action.run();
-                    return true;
-                }
+                UiSounds.playClick();
+                hitbox.segment.action.run();
+                return true;
             }
         }
         return false;

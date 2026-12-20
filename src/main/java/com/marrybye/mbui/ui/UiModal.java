@@ -118,9 +118,8 @@ public final class UiModal extends UiComponent {
         if (!visible) {
             return false;
         }
-        if (stayButton.mouseClicked(mouseX, mouseY, button) || leaveButton.mouseClicked(mouseX, mouseY, button)) {
-            return true;
-        }
+        stayButton.mouseClicked(mouseX, mouseY, button);
+        leaveButton.mouseClicked(mouseX, mouseY, button);
         return true;
     }
 

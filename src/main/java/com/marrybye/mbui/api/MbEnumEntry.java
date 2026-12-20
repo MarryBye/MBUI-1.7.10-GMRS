@@ -30,6 +30,9 @@ public final class MbEnumEntry<E extends Enum<E>> extends MbConfigEntry {
 
     @Override
     public void toggle() {
+        if (values.length == 0) {
+            return;
+        }
         int index = 0;
         for (int i = 0; i < values.length; i++) {
             if (values[i] == staged) {

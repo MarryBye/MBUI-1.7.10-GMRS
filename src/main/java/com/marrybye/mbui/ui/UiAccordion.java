@@ -95,7 +95,6 @@ public final class UiAccordion extends UiComponent {
 
         private final Item item;
         private final int depth;
-        private int rowY;
 
         private Row(Item item, int depth) {
             this.item = item;
@@ -272,7 +271,6 @@ public final class UiAccordion extends UiComponent {
         for (int i = 0; i < rows.size(); i++) {
             Row row = rows.get(i);
             int rowY = y + padding + i * (rowHeight + gap) - scroll;
-            row.rowY = rowY;
             if (rowY + rowHeight < y || rowY > y + height) {
                 continue;
             }

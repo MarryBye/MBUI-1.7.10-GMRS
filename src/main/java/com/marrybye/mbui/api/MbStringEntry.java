@@ -17,7 +17,8 @@ public final class MbStringEntry extends MbConfigEntry {
         this.getter = getter;
         this.setter = setter;
         this.defaultValue = defaultValue == null ? "" : defaultValue;
-        this.original = getter.get() == null ? "" : getter.get();
+        String current = getter.get();
+        this.original = current == null ? "" : current;
         this.staged = this.original;
     }
 

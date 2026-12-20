@@ -13,8 +13,6 @@ public class UiTwoColumnLayout extends UiContainer {
     private int padding = 0;
     private float leftRatio = 0.5F;
 
-    public UiTwoColumnLayout() {}
-
     public UiTwoColumnLayout setGap(int gap) {
         this.gap = Math.max(0, gap);
         return this;
@@ -69,10 +67,6 @@ public class UiTwoColumnLayout extends UiContainer {
         right.y = left.y;
         right.width = rightWidth;
         right.height = left.height;
-
-        // Render columns as children, but only with their own content. We do
-        // not call add() because the public add() is reserved for UiContainer
-        // compatibility; instead forward rendering and input explicitly.
     }
 
     @Override
